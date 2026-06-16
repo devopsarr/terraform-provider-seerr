@@ -153,8 +153,7 @@ func (p *SeerrProvider) Configure(ctx context.Context, req provider.ConfigureReq
 		},
 	)
 	auth = context.WithValue(auth, seerr.ContextServerVariables, map[string]string{
-		"protocol": parsedAPIURL.Scheme,
-		"hostpath": parsedAPIURL.Host + parsedAPIURL.Path,
+		"server": parsedAPIURL.Scheme + "://" + parsedAPIURL.Host + parsedAPIURL.Path,
 	})
 
 	seerrData := SeerrData{
