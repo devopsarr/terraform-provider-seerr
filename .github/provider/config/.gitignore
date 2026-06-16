@@ -1,0 +1,5 @@
+# Seerr runtime files
+db/
+logs/
+settings.old.json
+cache/

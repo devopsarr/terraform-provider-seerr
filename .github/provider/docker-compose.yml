@@ -1,33 +1,8 @@
 ---
 services:
-  init:
-    image: ghcr.io/seerr-team/seerr:latest
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        # Start Seerr temporarily to initialize, timeout after 30s
-        timeout 30 node /app/dist/index.js || true
-        
-        # Update the API key from seed file if present
-        if [ -f /seed/settings.json ] && [ -f /app/config/settings.json ]; then
-          NEW_KEY=$$(grep -o '"apiKey"[^,}]*' /seed/settings.json | head -1 | sed 's/.*:[ ]*"\([^"]*\)".*/\1/')
-          echo "Extracted API key: $$NEW_KEY"
-          if [ -n "$$NEW_KEY" ]; then
-            sed -i "s/\"apiKey\": \"[^\"]*\"/\"apiKey\": \"$$NEW_KEY\"/" /app/config/settings.json
-            echo "API key updated!"
-          fi
-        fi
-        echo 'Init complete'
-    volumes:
-      - ./settings.json:/seed/settings.json:ro
-      - ./config:/app/config
-
   seerr:
     image: ghcr.io/seerr-team/seerr:latest
     container_name: seerr
-    depends_on:
-      init:
-        condition: service_completed_successfully
     environment:
       - LOG_LEVEL=debug
       - TZ=Europe/London
@@ -39,6 +14,7 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O-", "http://localhost:5055/api/v1/status"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
       retries: 30
+      start_period: 10s
