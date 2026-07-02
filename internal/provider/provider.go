@@ -153,8 +153,7 @@ func (p *SeerrProvider) Configure(ctx context.Context, req provider.ConfigureReq
 		},
 	)
 	auth = context.WithValue(auth, seerr.ContextServerVariables, map[string]string{
-		"protocol": parsedAPIURL.Scheme,
-		"hostpath": parsedAPIURL.Host + parsedAPIURL.Path,
+		"server": parsedAPIURL.Scheme + "://" + parsedAPIURL.Host + parsedAPIURL.Path,
 	})
 
 	seerrData := SeerrData{
@@ -170,7 +169,10 @@ func (p *SeerrProvider) Resources(_ context.Context) []func() resource.Resource 
 }
 
 func (p *SeerrProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{}
+	return []func() datasource.DataSource{
+		// System
+		NewSystemStatusDataSource,
+	}
 }
 
 // New returns the provider with a specific version.
@@ -204,7 +206,6 @@ func resourceConfigure(_ context.Context, req resource.ConfigureRequest, resp *r
 	return providerData.Auth, providerData.Client
 }
 
-//nolint:unused // This function will be used by data sources added in subsequent PRs
 func dataSourceConfigure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) (context.Context, *seerr.APIClient) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
