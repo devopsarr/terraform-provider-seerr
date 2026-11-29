@@ -174,6 +174,7 @@ func (p *SeerrProvider) DataSources(_ context.Context) []func() datasource.DataS
 		NewSystemStatusDataSource,
 		NewUsersDataSource,
 		NewUserDataSource,
+		NewSettingsMainDataSource,
 	}
 }
 
