@@ -10,73 +10,73 @@ const USER = { username: 'admin', password: 'password', email: 'admin@example.co
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function waitFor(url, attempts = 90) {
-  for (let i = 0; i < attempts; i++) {
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {}
-    await sleep(1000);
-  }
-  throw new Error(`timeout waiting for ${url}`);
+    for (let i = 0; i < attempts; i++) {
+        try {
+            if ((await fetch(url)).ok) return;
+        } catch { }
+        await sleep(1000);
+    }
+    throw new Error(`timeout waiting for ${url}`);
 }
 
 async function call(method, url, body, headers = {}) {
-  const res = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...headers },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) throw new Error(`${method} ${url}: ${res.status} ${await res.text()}`);
-  return res;
+    const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) throw new Error(`${method} ${url}: ${res.status} ${await res.text()}`);
+    return res;
 }
 
 async function setupJellyfin() {
-  await waitFor(`${JELLYFIN}/System/Info/Public`);
-  const info = await (await fetch(`${JELLYFIN}/System/Info/Public`)).json();
-  if (info.StartupWizardCompleted) return;
-  await call('POST', `${JELLYFIN}/Startup/Configuration`, {
-    UICulture: 'en-US',
-    MetadataCountryCode: 'US',
-    PreferredMetadataLanguage: 'en',
-  });
-  // GET initialises the default user that the POST then renames.
-  await call('GET', `${JELLYFIN}/Startup/User`);
-  await call('POST', `${JELLYFIN}/Startup/User`, { Name: USER.username, Password: USER.password });
-  await call('POST', `${JELLYFIN}/Startup/RemoteAccess`, {
-    EnableRemoteAccess: true,
-    EnableAutomaticPortMapping: false,
-  });
-  await call('POST', `${JELLYFIN}/Startup/Complete`);
-  console.log('Jellyfin wizard completed');
+    await waitFor(`${JELLYFIN}/System/Info/Public`);
+    const info = await (await fetch(`${JELLYFIN}/System/Info/Public`)).json();
+    if (info.StartupWizardCompleted) return;
+    await call('POST', `${JELLYFIN}/Startup/Configuration`, {
+        UICulture: 'en-US',
+        MetadataCountryCode: 'US',
+        PreferredMetadataLanguage: 'en',
+    });
+    // GET initialises the default user that the POST then renames.
+    await call('GET', `${JELLYFIN}/Startup/User`);
+    await call('POST', `${JELLYFIN}/Startup/User`, { Name: USER.username, Password: USER.password });
+    await call('POST', `${JELLYFIN}/Startup/RemoteAccess`, {
+        EnableRemoteAccess: true,
+        EnableAutomaticPortMapping: false,
+    });
+    await call('POST', `${JELLYFIN}/Startup/Complete`);
+    console.log('Jellyfin wizard completed');
 }
 
 async function setupSeerr() {
-  await waitFor(`${SEERR}/status`);
-  await call('POST', `${SEERR}/auth/jellyfin`, {
-    ...USER,
-    hostname: 'jellyfin',
-    port: 8096,
-    useSsl: false,
-    urlBase: '',
-    serverType: 2,
-  });
-  console.log('Seerr admin user created');
+    await waitFor(`${SEERR}/status`);
+    await call('POST', `${SEERR}/auth/jellyfin`, {
+        ...USER,
+        hostname: 'jellyfin',
+        port: 8096,
+        useSsl: false,
+        urlBase: '',
+        serverType: 2,
+    });
+    console.log('Seerr admin user created');
 }
 
 const seerr = spawn('node', ['/app/dist/index.js'], {
-  cwd: '/app',
-  env: { ...process.env, NODE_ENV: 'production' },
-  stdio: 'inherit',
+    cwd: '/app',
+    env: { ...process.env, NODE_ENV: 'production' },
+    stdio: 'inherit',
 });
 
 try {
-  await setupJellyfin();
-  await setupSeerr();
+    await setupJellyfin();
+    await setupSeerr();
 } finally {
-  if (seerr.exitCode === null) {
-    const exited = new Promise((r) => seerr.once('exit', r));
-    seerr.kill('SIGTERM');
-    await exited;
-  }
+    if (seerr.exitCode === null) {
+        const exited = new Promise((r) => seerr.once('exit', r));
+        seerr.kill('SIGTERM');
+        await exited;
+    }
 }
 
 const seed = JSON.parse(readFileSync('/seed/settings.json', 'utf8'));
