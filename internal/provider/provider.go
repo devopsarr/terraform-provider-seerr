@@ -168,6 +168,17 @@ func (p *SeerrProvider) Resources(_ context.Context) []func() resource.Resource 
 	return []func() resource.Resource{
 		NewUserResource,
 		NewSettingsMainResource,
+		// Notifications
+		NewNotificationDiscordResource,
+		NewNotificationEmailResource,
+		NewNotificationGotifyResource,
+		NewNotificationNtfyResource,
+		NewNotificationPushbulletResource,
+		NewNotificationPushoverResource,
+		NewNotificationSlackResource,
+		NewNotificationTelegramResource,
+		NewNotificationWebhookResource,
+		NewNotificationWebpushResource,
 	}
 }
 
