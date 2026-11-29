@@ -19,14 +19,29 @@ async function waitFor(url, attempts = 90) {
     throw new Error(`timeout waiting for ${url}`);
 }
 
-async function call(method, url, body, headers = {}) {
-    const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...headers },
-        body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!res.ok) throw new Error(`${method} ${url}: ${res.status} ${await res.text()}`);
-    return res;
+// Retries network errors and 5xx: Jellyfin reports healthy before its wizard API is ready on slow runners.
+async function call(method, url, body, headers = {}, attempts = 30) {
+    for (let i = 1; ; i++) {
+        let res;
+        let error;
+        try {
+            res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json', ...headers },
+                body: body ? JSON.stringify(body) : undefined,
+            });
+        } catch (e) {
+            error = e;
+        }
+        if (res?.ok) return res;
+        if (res) {
+            error = new Error(`${method} ${url}: ${res.status} ${await res.text()}`);
+            if (res.status < 500) throw error;
+        }
+        if (i >= attempts) throw error;
+        console.log(`retrying (${i}/${attempts}): ${error.message}`);
+        await sleep(2000);
+    }
 }
 
 async function setupJellyfin() {
