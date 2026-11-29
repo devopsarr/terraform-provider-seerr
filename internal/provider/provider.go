@@ -167,6 +167,7 @@ func (p *SeerrProvider) Configure(ctx context.Context, req provider.ConfigureReq
 func (p *SeerrProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		NewUserResource,
+		NewSettingsMainResource,
 	}
 }
 
