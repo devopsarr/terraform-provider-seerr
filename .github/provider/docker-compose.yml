@@ -1,35 +1,28 @@
 ---
 services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "--noproxy", "*", "http://localhost:8096/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
   init:
     image: ghcr.io/seerr-team/seerr:latest
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        # Start Seerr in background to initialize
-        node /app/dist/index.js &
-        PID=$$!
-        # Wait for settings.json to be created (up to 30s)
-        for i in $$(seq 1 30); do
-          if [ -f /app/config/settings.json ]; then
-            echo "Settings file created after $${i}s"
-            break
-          fi
-          sleep 1
-        done
-        # Stop Seerr
-        kill $$PID 2>/dev/null || true
-        sleep 2
-        # Update API key if seed file exists
-        if [ -f /seed/settings.json ] && [ -f /app/config/settings.json ]; then
-          NEW_KEY=$$(grep -o '"apiKey":"[^"]*"' /seed/settings.json | head -1 | sed 's/"apiKey":"\([^"]*\)"/\1/')
-          echo "Setting API key to: $$NEW_KEY"
-          if [ -n "$$NEW_KEY" ]; then
-            sed -i 's/"apiKey": *"[^"]*"/"apiKey": "'"$$NEW_KEY"'"/' /app/config/settings.json
-            echo "API key updated in settings.json"
-          fi
-        fi
-        echo 'Init complete'
+    depends_on:
+      jellyfin:
+        condition: service_healthy
+    entrypoint: ["node", "/scripts/init.mjs"]
+    environment:
+      - LOG_LEVEL=info
+      - NO_PROXY=jellyfin,localhost,127.0.0.1
+      - no_proxy=jellyfin,localhost,127.0.0.1
     volumes:
+      - ./init.mjs:/scripts/init.mjs:ro
       - ./settings.json:/seed/settings.json:ro
       - seerr-config:/app/config
 
@@ -37,11 +30,15 @@ services:
     image: ghcr.io/seerr-team/seerr:latest
     container_name: seerr
     depends_on:
+      jellyfin:
+        condition: service_healthy
       init:
         condition: service_completed_successfully
     environment:
       - LOG_LEVEL=debug
       - TZ=Europe/London
+      - NO_PROXY=jellyfin,localhost,127.0.0.1
+      - no_proxy=jellyfin,localhost,127.0.0.1
     volumes:
       - ./test.sh:/scripts/test.sh
       - seerr-config:/app/config
