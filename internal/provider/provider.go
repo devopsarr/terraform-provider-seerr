@@ -178,6 +178,7 @@ func (p *SeerrProvider) Resources(_ context.Context) []func() resource.Resource 
 		NewNotificationSlackResource,
 		NewNotificationTelegramResource,
 		NewNotificationWebhookResource,
+		NewNotificationWebpushResource,
 	}
 }
 
