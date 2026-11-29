@@ -175,6 +175,7 @@ func (p *SeerrProvider) Resources(_ context.Context) []func() resource.Resource 
 		NewNotificationNtfyResource,
 		NewNotificationPushbulletResource,
 		NewNotificationPushoverResource,
+		NewNotificationSlackResource,
 	}
 }
 
