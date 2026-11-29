@@ -165,7 +165,9 @@ func (p *SeerrProvider) Configure(ctx context.Context, req provider.ConfigureReq
 }
 
 func (p *SeerrProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{}
+	return []func() resource.Resource{
+		NewUserResource,
+	}
 }
 
 func (p *SeerrProvider) DataSources(_ context.Context) []func() datasource.DataSource {
@@ -188,8 +190,6 @@ func New(version string) func() provider.Provider {
 }
 
 // resourceConfigure is a helper function to set the client for a specific resource.
-//
-//nolint:unused // This function will be used by resources added in subsequent PRs
 func resourceConfigure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) (context.Context, *seerr.APIClient) {
 	// Prevent panic if the provider has not been configured.
 	if req.ProviderData == nil {
