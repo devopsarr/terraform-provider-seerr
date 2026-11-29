@@ -1,13 +1,13 @@
 module github.com/devopsarr/terraform-provider-seerr
 
-go 1.24.0
+go 1.25.0
 
 require (
 	github.com/devopsarr/seerr-go v0.2.0
 	github.com/hashicorp/terraform-plugin-docs v0.22.0
 	github.com/hashicorp/terraform-plugin-framework v1.11.0
 	github.com/hashicorp/terraform-plugin-go v0.23.0
-	github.com/hashicorp/terraform-plugin-log v0.9.0
+	github.com/hashicorp/terraform-plugin-log v0.11.0
 	github.com/hashicorp/terraform-plugin-testing v1.10.0
 )
 
